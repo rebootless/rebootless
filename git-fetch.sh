@@ -388,12 +388,12 @@ show_spinner
 GITHUB_API="$(
     github_get \
         "https://api.github.com/users/$GITHUB_USER"
-)"
+)" || { hide_spinner; exit 1; }
 
 GITHUB_REPOS="$(
     github_get \
         "https://api.github.com/users/$GITHUB_USER/repos?per_page=100&type=owner&sort=updated"
-)"
+)" || { hide_spinner; exit 1; }
 
 TOP_LANGS_DATA=$(get_top_languages)
 

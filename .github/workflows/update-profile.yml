@@ -13,8 +13,6 @@ permissions:
   contents: write
 
 env:
-  VHS_VERSION: "0.11.0"
-  TTYD_VERSION: "1.7.7"
   NERD_FONTS_VERSION: "v3.3.0"
 
 jobs:
@@ -35,69 +33,8 @@ jobs:
           path: /tmp/jbm.zip
           key: jetbrainsmono-nerd-font-${{ env.NERD_FONTS_VERSION }}
 
-      - name: Install VHS + ttyd + ffmpeg + jq
-        run: |
-          set -euo pipefail
-
-          echo ""
-          echo "==> Installing dependencies"
-
-          sudo apt-get update -qq
-          sudo apt-get install -y \
-            ffmpeg \
-            curl \
-            unzip \
-            gnupg \
-            fontconfig \
-            jq
-
-          echo ""
-          echo "==> Installing ttyd ${TTYD_VERSION}"
-
-          curl -fsSL --max-time 20 --retry 3 --retry-delay 5 \
-            "https://github.com/tsl0922/ttyd/releases/download/${TTYD_VERSION}/ttyd.x86_64" \
-            -o /tmp/ttyd
-
-          chmod +x /tmp/ttyd
-          sudo install -m 0755 /tmp/ttyd /usr/local/bin/ttyd
-          rm -f /tmp/ttyd
-
-          echo "Installed ttyd:"
-          ttyd --version
-
-          echo ""
-          echo "==> Configuring Charm APT repository"
-
-          sudo mkdir -p /etc/apt/keyrings
-
-          curl -fsSL --max-time 20 --retry 3 --retry-delay 5 \
-            https://repo.charm.sh/apt/gpg.key \
-            | sudo gpg --dearmor --yes -o /etc/apt/keyrings/charm.gpg
-
-          sudo chmod 0644 /etc/apt/keyrings/charm.gpg
-
-          echo "deb [signed-by=/etc/apt/keyrings/charm.gpg] https://repo.charm.sh/apt/ * *" \
-            | sudo tee /etc/apt/sources.list.d/charm.list > /dev/null
-
-          sudo apt-get update -qq
-
-          echo ""
-          echo "==> Installing VHS ${VHS_VERSION}"
-
-          # !! Pinned to v0.11.0 instead of latest: v0.12.0 has a regression. !!
-
-          # Pinned to v0.11.0: v0.12.0 has a regression that can prevent
-          # ffmpeg from running during GIF encoding while VHS still exits 0.
-          # Revisit after upstream fixes it:
-          # https://github.com/charmbracelet/vhs
-          
-          sudo apt-get install -y "vhs=${VHS_VERSION}"
-
-          echo ""
-          echo "Installed versions:"
-          vhs --version
-          ttyd --version
-          ffmpeg -version | head -n1
+      - name: Install fontTools
+        run: pip install --break-system-packages fonttools==4.67.0
 
       - name: Install JetBrainsMono Nerd Font
         run: |
@@ -115,43 +52,12 @@ jobs:
             echo "Using cached JetBrainsMono Nerd Font archive."
           fi
 
-          unzip -q -o /tmp/jbm.zip -d ~/.local/share/fonts
-          fc-cache -f
+          unzip -q -o /tmp/jbm.zip JetBrainsMonoNerdFontMono-Regular.ttf -d ~/.local/share/fonts
 
       - name: Render profile
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VHS_NO_SANDBOX: "true"
-          TERM: xterm-256color
-          COLUMNS: "110"
-        run: |
-          set -euo pipefail
-
-          rm -rf profile.png profile.gif
-
-          timeout 180 vhs profile.tape
-
-          if [[ ! -f profile.gif || ! -s profile.gif ]]; then
-            echo "::error::profile.gif missing or empty after vhs run"
-            exit 1
-          fi
-
-          ffmpeg \
-            -y \
-            -sseof -0.1 \
-            -i profile.gif \
-            -frames:v 1 \
-            -update 1 \
-            profile.png
-
-          rm -f profile.gif
-
-          if [[ ! -f profile.png || ! -s profile.png ]]; then
-            echo "::error::profile.png missing, empty, or not a regular file after ffmpeg extraction"
-            exit 1
-          fi
-
-          echo "Wrote profile.png ($(wc -c < profile.png) bytes)"
+        run: python3 render.py
 
       - name: Commit and push
         run: |
@@ -160,7 +66,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add profile.png
+          git add profile.svg
 
           git diff --staged --quiet && exit 0
 

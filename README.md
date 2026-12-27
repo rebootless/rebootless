@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="profile.png" alt="rebootless" />
+  <img src="profile.svg" alt="rebootless" />
 </p>
 
 <!--
