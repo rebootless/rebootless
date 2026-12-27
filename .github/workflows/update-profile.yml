@@ -34,7 +34,7 @@ jobs:
           key: jetbrainsmono-nerd-font-${{ env.NERD_FONTS_VERSION }}
 
       - name: Install fontTools
-        run: pip install --break-system-packages fonttools==4.67.0
+        run: python3 -m pip install fonttools==4.65.0
 
       - name: Install JetBrainsMono Nerd Font
         run: |
