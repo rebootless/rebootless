@@ -292,6 +292,15 @@ get_top_languages() {
             Tape)
                 icon="󰨛"
                 ;;
+           PowerShell)
+               icon=""
+               ;;
+           Assembly)
+               icon=""
+               ;;
+           C\#)
+               icon=""
+               ;;
         esac
 
         printf "%s|%s|%s\n" \
